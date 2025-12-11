@@ -11,6 +11,10 @@ export async function POST(req: Request) {
         process.env.SPOTIFY_CLIENT_ID + ":" + process.env.SPOTIFY_CLIENT_SECRET
       ).toString("base64");
 
+      if (!process.env.SPOTIFY_CLIENT_ID || !process.env.SPOTIFY_CLIENT_SECRET) {
+        throw new Error("Missing Spotify credentials in environment variables");
+      }
+
       const res = await fetch("https://accounts.spotify.com/api/token", {
         method: "POST",
         headers: {
@@ -20,7 +24,14 @@ export async function POST(req: Request) {
         body: "grant_type=client_credentials",
       });
 
+      if (!res.ok) {
+        throw new Error(`Spotify token error: ${res.status} ${res.statusText}`);
+      }
+
       const data = await res.json();
+      if (!data.access_token) {
+        throw new Error("No access token returned from Spotify");
+      }
       return data.access_token;
     }
 
@@ -38,6 +49,12 @@ export async function POST(req: Request) {
           `https://api.spotify.com/v1/search?q=${encodeURIComponent(phrase)}&type=track&limit=50`,
           { headers: { Authorization: `Bearer ${accessToken}` } }
         );
+
+        if (!res.ok) {
+          console.error(`Spotify search error for "${phrase}":`, res.status, res.statusText);
+          throw new Error(`Spotify API error: ${res.status} ${res.statusText}`);
+        }
+
         const json = await res.json();
         const exactMatch = json?.tracks?.items?.find(
           (t: any) => t.name.replace(/[^a-zA-Z0-9 ]/g, "").toLowerCase() === phrase

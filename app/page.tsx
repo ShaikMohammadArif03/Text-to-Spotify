@@ -48,6 +48,11 @@ export default function Home() {
         body: JSON.stringify({ sentence }),
       });
 
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || `API error: ${res.status}`);
+      }
+
       const data = await res.json();
       if (data.tracks && Array.isArray(data.tracks)) {
         setTracks(data.tracks);
@@ -59,7 +64,8 @@ export default function Home() {
       }
     } catch (err) {
       console.error(err);
-      setMessage("Error generating tracks.");
+      const errorMessage = err instanceof Error ? err.message : "Error generating tracks.";
+      setMessage(`Error: ${errorMessage}`);
       setMessageType("error");
     } finally {
       setLoading(false);
