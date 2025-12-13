@@ -48,12 +48,21 @@ export default function Home() {
         body: JSON.stringify({ sentence }),
       });
 
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.error || `API error: ${res.status}`);
+      const responseText = await res.text();
+      let data;
+
+      try {
+        data = JSON.parse(responseText);
+      } catch (parseError) {
+        console.error("Failed to parse JSON response:", responseText);
+        throw new Error(`Server error: ${responseText.slice(0, 100)}... (check logs)`);
       }
 
-      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || `API error: ${res.status}`);
+      }
+
+      // Check tracks in data (parsed JSON)
       if (data.tracks && Array.isArray(data.tracks)) {
         setTracks(data.tracks);
         setMessage("Tracks generated successfully!");
@@ -255,8 +264,8 @@ export default function Home() {
 
         {/* Two Column Layout - Responsive */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
-        
-        <style>{`
+
+          <style>{`
           @font-face {
             font-family: 'Gotham';
             src: url('/Spotify-Font/GothamBold.ttf') format('truetype');
@@ -391,14 +400,13 @@ export default function Home() {
                 <h2 className="text-xl sm:text-2xl font-black text-white mb-4 sm:mb-6" style={{ letterSpacing: '-0.01em' }}>
                   Generated Tracks
                 </h2>
-                
+
                 <div className="space-y-2 mb-6 sm:mb-8 max-h-96 overflow-y-auto hide-scrollbar">
                   {tracks.map((track, idx) => (
-                    <div 
-                      key={idx} 
-                      className={`flex items-center gap-3 sm:gap-4 bg-zinc-900 p-2 sm:p-3 rounded-lg hover:bg-zinc-800 transition group ${
-                        track.uri ? 'track-success border-2 border-green-500' : 'border border-zinc-700'
-                      }`}
+                    <div
+                      key={idx}
+                      className={`flex items-center gap-3 sm:gap-4 bg-zinc-900 p-2 sm:p-3 rounded-lg hover:bg-zinc-800 transition group ${track.uri ? 'track-success border-2 border-green-500' : 'border border-zinc-700'
+                        }`}
                     >
                       {track.image && (
                         <img
