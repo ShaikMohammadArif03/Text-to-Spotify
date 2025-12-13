@@ -79,6 +79,13 @@ export default function Home() {
       return;
     }
 
+    const tracksWithUri = tracks.filter(t => t.uri);
+    if (tracksWithUri.length === 0) {
+      setMessage("No matched tracks to add to playlist.");
+      setMessageType("error");
+      return;
+    }
+
     setLoading(true);
     setMessage("");
 
@@ -88,16 +95,26 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           access_token: accessToken,
-          uris: tracks.filter(t => t.uri).map(t => t.uri),
+          uris: tracksWithUri.map(t => t.uri),
           playlist_name: playlistName,
         }),
       });
 
       const data = await res.json();
 
+      if (!res.ok) {
+        setMessage(`Error: ${data.error || "Failed to create playlist"}`);
+        setMessageType("error");
+        return;
+      }
+
       if (data.playlist?.external_urls?.spotify) {
         setPlaylistUrl(data.playlist.external_urls.spotify);
         setMessage("Playlist created successfully!");
+        setMessageType("success");
+      } else if (data.warning) {
+        setPlaylistUrl(data.playlist?.external_urls?.spotify || "");
+        setMessage(data.warning);
         setMessageType("success");
       } else {
         setMessage("Failed to create playlist.");
@@ -105,7 +122,8 @@ export default function Home() {
       }
     } catch (err) {
       console.error(err);
-      setMessage("Error creating playlist.");
+      const errorMessage = err instanceof Error ? err.message : "Network error. Please check your connection.";
+      setMessage(`Error creating playlist: ${errorMessage}`);
       setMessageType("error");
     } finally {
       setLoading(false);
