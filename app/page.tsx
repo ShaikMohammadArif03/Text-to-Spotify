@@ -387,7 +387,7 @@ export default function Home() {
             {message && (
               <div className="p-4 sm:p-6 mb-6 sm:mb-8 mt-4 sm:mt-6">
                 <p className={`font-bold text-xs sm:text-sm mb-4 ${messageType === "success" ? "text-green-400" : "text-red-400"}`}>
-                  {messageType === "success" ? "✅" : "❌"} {message}
+                  {message}
                 </p>
               </div>
             )}
